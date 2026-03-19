@@ -21,6 +21,21 @@ class TrainingDetailScreen extends StatelessWidget {
     final presentPlayers = teamPlayers.where((p) => session.presentPlayerIds.contains(p.id)).toList();
     final absentPlayers = teamPlayers.where((p) => !session.presentPlayerIds.contains(p.id)).toList();
 
+    // Calculate averages
+    final presentPerfs = session.performances.where((p) => p.isPresent).toList();
+    double avgPhys = 0, avgTech = 0, avgMental = 0;
+    int physCount = 0, techCount = 0, mentalCount = 0;
+
+    for (var perf in presentPerfs) {
+      if (perf.physicalRating != null) { avgPhys += perf.physicalRating!; physCount++; }
+      if (perf.technicalRating != null) { avgTech += perf.technicalRating!; techCount++; }
+      if (perf.mentalRating != null) { avgMental += perf.mentalRating!; mentalCount++; }
+    }
+
+    avgPhys = physCount > 0 ? avgPhys / physCount : 0;
+    avgTech = techCount > 0 ? avgTech / techCount : 0;
+    avgMental = mentalCount > 0 ? avgMental / mentalCount : 0;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text("Détails de Séance"),
@@ -39,6 +54,9 @@ class TrainingDetailScreen extends StatelessWidget {
             _buildHeader(),
             const SizedBox(height: 32),
             _buildInfoCard(),
+            const SizedBox(height: 24),
+            if (physCount > 0 || techCount > 0 || mentalCount > 0)
+              _buildAveragesCard(avgPhys, avgTech, avgMental),
             const SizedBox(height: 32),
             _buildPresenceSection(presentPlayers, absentPlayers),
             if (session.notes != null && session.notes!.isNotEmpty) ...[
@@ -113,6 +131,57 @@ class TrainingDetailScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildAveragesCard(double phys, double tech, double mental) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text("Moyennes de la Séance", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildRatingIndicator("Physique", phys, Colors.orange),
+              _buildRatingIndicator("Technique", tech, Colors.blue),
+              _buildRatingIndicator("Mental", mental, Colors.purple),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRatingIndicator(String label, double value, Color color) {
+    return Column(
+      children: [
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            SizedBox(
+              width: 50,
+              height: 50,
+              child: CircularProgressIndicator(
+                value: value > 0 ? value / 10 : 0,
+                color: color,
+                backgroundColor: color.withOpacity(0.2),
+                strokeWidth: 6,
+              ),
+            ),
+            Text(value > 0 ? value.toStringAsFixed(1) : "-", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textBody)),
+      ],
+    );
+  }
+
   Widget _buildPresenceSection(List<Player> present, List<Player> absent) {
     return Column(
       children: [
@@ -147,6 +216,15 @@ class TrainingDetailScreen extends StatelessWidget {
               itemCount: players.length,
               itemBuilder: (context, index) {
                 final p = players[index];
+                
+                // Find performance details if present
+                PlayerTrainingPerformance? perf;
+                if (title == "Présents") {
+                  try {
+                    perf = session.performances.firstWhere((per) => per.playerId == p.id);
+                  } catch (_) {}
+                }
+
                 return ListTile(
                   dense: true,
                   leading: CircleAvatar(
@@ -155,11 +233,33 @@ class TrainingDetailScreen extends StatelessWidget {
                     child: Text(p.position, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold)),
                   ),
                   title: Text(p.name),
+                  subtitle: perf != null && (perf.physicalRating != null || perf.technicalRating != null || perf.mentalRating != null)
+                      ? Row(
+                          children: [
+                            if (perf.physicalRating != null) _buildMiniRating("Phy", perf.physicalRating!, Colors.orange),
+                            if (perf.physicalRating != null) const SizedBox(width: 8),
+                            if (perf.technicalRating != null) _buildMiniRating("Tec", perf.technicalRating!, Colors.blue),
+                            if (perf.technicalRating != null) const SizedBox(width: 8),
+                            if (perf.mentalRating != null) _buildMiniRating("Men", perf.mentalRating!, Colors.purple),
+                          ],
+                        )
+                      : null,
                 );
               },
             ),
         ],
       ),
+    );
+  }
+
+  Widget _buildMiniRating(String label, int value, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text("$label: $value/10", style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.bold)),
     );
   }
 

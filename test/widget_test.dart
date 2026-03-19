@@ -8,7 +8,7 @@ void main() {
     // Build our app and trigger a frame.
     // Note: Since MyApp uses Firebase and Streams, we might need to mock them for full tests.
     // This is a basic check for the presence of the dashboard title.
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen(teamPlayers: [])));
 
     // Verify that our dashboard title is present.
     expect(find.text('Foot Manager Dashboard'), findsOneWidget);

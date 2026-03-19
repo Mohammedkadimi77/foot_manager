@@ -19,7 +19,7 @@ class _AddTrainingScreenState extends State<AddTrainingScreen> {
   final _titleController = TextEditingController();
   final _notesController = TextEditingController();
   String _selectedType = "Technique";
-  final Set<String> _presentIds = {};
+  final Map<String, PlayerTrainingPerformance> _performances = {};
   
   final List<String> _trainingTypes = ["Technique", "Tactique", "Physique", "Match Amical", "Autre"];
 
@@ -27,7 +27,7 @@ class _AddTrainingScreenState extends State<AddTrainingScreen> {
   void initState() {
     super.initState();
     for (var p in widget.teamPlayers) {
-      _presentIds.add(p.id);
+      _performances[p.id] = PlayerTrainingPerformance(playerId: p.id, isPresent: true);
     }
   }
 
@@ -41,10 +41,10 @@ class _AddTrainingScreenState extends State<AddTrainingScreen> {
 
     final session = TrainingSession(
       id: '',
-      title: _titleController.text,
+      theme: _titleController.text,
       type: _selectedType,
       date: DateTime.now(),
-      presentPlayerIds: _presentIds.toList(),
+      performances: _performances.values.toList(),
       notes: _notesController.text,
     );
 
@@ -119,17 +119,17 @@ class _AddTrainingScreenState extends State<AddTrainingScreen> {
                 TextButton.icon(
                   onPressed: () {
                     setState(() {
-                      if (_presentIds.length == widget.teamPlayers.length) {
-                        _presentIds.clear();
-                      } else {
-                        for (var p in widget.teamPlayers) {
-                          _presentIds.add(p.id);
-                        }
+                      final allPresent = _performances.values.every((p) => p.isPresent);
+                      for (var p in widget.teamPlayers) {
+                        _performances[p.id] = PlayerTrainingPerformance(
+                          playerId: p.id, 
+                          isPresent: !allPresent,
+                        );
                       }
                     });
                   },
-                  icon: Icon(_presentIds.length == widget.teamPlayers.length ? Icons.deselect : Icons.select_all),
-                  label: Text(_presentIds.length == widget.teamPlayers.length ? "Aucun" : "Tous"),
+                  icon: Icon(_performances.values.every((p) => p.isPresent) ? Icons.deselect : Icons.select_all),
+                  label: Text(_performances.values.every((p) => p.isPresent) ? "Aucun" : "Tous"),
                 )
               ],
             ),
@@ -147,21 +147,35 @@ class _AddTrainingScreenState extends State<AddTrainingScreen> {
                 separatorBuilder: (context, index) => const Divider(height: 1, indent: 16, endIndent: 16),
                 itemBuilder: (context, index) {
                   final player = widget.teamPlayers[index];
-                  final isPresent = _presentIds.contains(player.id);
-                  return CheckboxListTile(
-                    title: Text(player.name, style: const TextStyle(fontWeight: FontWeight.w500)),
-                    subtitle: Text(player.position, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                    value: isPresent,
-                    activeColor: AppColors.accent,
-                    onChanged: (val) {
-                      setState(() {
-                        if (val == true) {
-                          _presentIds.add(player.id);
-                        } else {
-                          _presentIds.remove(player.id);
-                        }
-                      });
-                    },
+                  final perf = _performances[player.id] ?? PlayerTrainingPerformance(playerId: player.id, isPresent: false);
+                  
+                  return Column(
+                    children: [
+                      CheckboxListTile(
+                        title: Text(player.name, style: const TextStyle(fontWeight: FontWeight.w500)),
+                        subtitle: Text(player.position, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                        value: perf.isPresent,
+                        activeColor: AppColors.accent,
+                        onChanged: (val) {
+                          setState(() {
+                            _performances[player.id] = perf.isPresent 
+                                ? PlayerTrainingPerformance(playerId: player.id, isPresent: false)
+                                : PlayerTrainingPerformance(playerId: player.id, isPresent: true);
+                          });
+                        },
+                      ),
+                      if (perf.isPresent)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 32.0, right: 16.0, bottom: 8.0),
+                          child: Column(
+                            children: [
+                              _buildRatingSlider("Physique", perf.physicalRating, (v) => _updatePerf(player.id, physicalRating: v)),
+                              _buildRatingSlider("Technique", perf.technicalRating, (v) => _updatePerf(player.id, technicalRating: v)),
+                              _buildRatingSlider("Mental", perf.mentalRating, (v) => _updatePerf(player.id, mentalRating: v)),
+                            ],
+                          ),
+                        ),
+                    ],
                   );
                 },
               ),
@@ -170,6 +184,46 @@ class _AddTrainingScreenState extends State<AddTrainingScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  void _updatePerf(String playerId, {int? physicalRating, int? technicalRating, int? mentalRating}) {
+    setState(() {
+      final old = _performances[playerId]!;
+      _performances[playerId] = PlayerTrainingPerformance(
+        playerId: old.playerId,
+        isPresent: old.isPresent,
+        physicalRating: physicalRating ?? old.physicalRating,
+        technicalRating: technicalRating ?? old.technicalRating,
+        mentalRating: mentalRating ?? old.mentalRating,
+        notes: old.notes,
+      );
+    });
+  }
+
+  Widget _buildRatingSlider(String label, int? value, Function(int) onChanged) {
+    return Row(
+      children: [
+        SizedBox(width: 80, child: Text(label, style: const TextStyle(fontSize: 12))),
+        Expanded(
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 2,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+            ),
+            child: Slider(
+              value: (value ?? 5).toDouble(),
+              min: 1,
+              max: 10,
+              divisions: 9,
+              activeColor: AppColors.accent,
+              onChanged: (v) => onChanged(v.toInt()),
+            ),
+          ),
+        ),
+        SizedBox(width: 24, child: Text((value ?? 5).toString(), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.bold))),
+      ],
     );
   }
 }

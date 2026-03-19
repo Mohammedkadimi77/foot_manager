@@ -12,18 +12,20 @@ class AddPlayerScreen extends StatefulWidget {
 class _AddPlayerScreenState extends State<AddPlayerScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _numberController = TextEditingController();
   String _selectedPosition = 'DC'; // Position par défaut (Défenseur Central)
   
   final DatabaseService _db = DatabaseService();
 
-  final List<String> _positions = ['GB', 'DC', 'DL', 'MC', 'MD', 'MO', 'AT'];
+final List<String> _positions = ['GK', 'DC', 'DD', 'DG', 'MDC', 'MC', 'MOC', 'MG', 'MD', 'AIG', 'AID', 'AC', 'SA'];
 
   void _submitData() async {
     if (_formKey.currentState!.validate()) {
       final newPlayer = Player(
         id: '', // Firestore générera l'ID automatiquement
         name: _nameController.text,
-        position: _selectedPosition,
+        number: int.tryParse(_numberController.text) ?? 0,
+        preferredPosition: _selectedPosition,
       );
 
       await _db.addPlayer(newPlayer);
@@ -51,6 +53,17 @@ class _AddPlayerScreenState extends State<AddPlayerScreen> {
                 controller: _nameController,
                 decoration: const InputDecoration(labelText: "Nom du joueur"),
                 validator: (val) => val!.isEmpty ? "Entrez un nom" : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _numberController,
+                decoration: const InputDecoration(labelText: "Numéro de maillot", hintText: "Ex: 10"),
+                keyboardType: TextInputType.number,
+                validator: (val) {
+                  if (val == null || val.isEmpty) return "Entrez un numéro";
+                  if (int.tryParse(val) == null) return "Entrez un nombre valide";
+                  return null;
+                },
               ),
               const SizedBox(height: 20),
               DropdownButtonFormField(

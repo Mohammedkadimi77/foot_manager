@@ -5,6 +5,7 @@ import 'firebase_options.dart';
 import 'core/constants/colors.dart';
 import 'presentation/screens/team/team_list_screen.dart';
 import 'presentation/screens/home/home_screen.dart';
+import 'presentation/screens/main_screen.dart';
 import 'presentation/screens/auth/login_screen.dart';
 import 'data/services/auth_service.dart';
 
@@ -84,7 +85,7 @@ class MyApp extends StatelessWidget {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
           if (snapshot.hasData) {
-            return const HomeScreen();
+            return const MainScreen();
           }
           return const LoginScreen();
         },

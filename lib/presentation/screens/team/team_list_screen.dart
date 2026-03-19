@@ -6,6 +6,7 @@ import '../tactical/tactical_screen.dart';
 import '../dashboard/session_history_screen.dart';
 import '../training/training_list_screen.dart';
 import 'player_detail_screen.dart';
+import '../profile/profile_screen.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../core/constants/colors.dart';
 
@@ -32,45 +33,12 @@ class TeamListScreen extends StatelessWidget {
             title: const Text("Foot Manager"),
             actions: [
               IconButton(
-                icon: const Icon(Icons.sports_soccer),
-                tooltip: "Tableau Tactique",
+                icon: const Icon(Icons.person),
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) => TacticalScreen(teamPlayers: players),
-                    ),
+                    MaterialPageRoute(builder: (c) => const ProfileScreen()),
                   );
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.history),
-                tooltip: "Historique Tactique",
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => SessionHistoryScreen(teamPlayers: players),
-                    ),
-                  );
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.assignment_turned_in),
-                tooltip: "Suivi Entraînements",
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => TrainingListScreen(teamPlayers: players),
-                    ),
-                  );
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.logout),
-                onPressed: () async {
-                  await AuthService().signOut();
                 },
               ),
             ],

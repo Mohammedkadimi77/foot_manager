@@ -15,7 +15,7 @@ class AppColors {
   static const Color border = Color(0xFFE2E8F0);
 
   // Pitch Specific
-  static const Color pitchGreen = Color(0xFF065F46); // Deep Emerald
+  static const Color pitchGreen = Color(0xFF2D5A27); // Realistic Grass Green
   static const Color pitchLines = Color(0x40FFFFFF); // Semi-transparent white
   
   // Glass Effects

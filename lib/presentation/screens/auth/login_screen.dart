@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/services/auth_service.dart';
 import 'signup_screen.dart';
 import '../home/home_screen.dart';
+import '../main_screen.dart';
 import '../team/team_list_screen.dart';
 import '../../../core/constants/colors.dart';
 
@@ -17,16 +18,19 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passController = TextEditingController();
   bool _isLoading = false;
+  bool _obscurePassword = true;
 
   void _login() async {
     setState(() => _isLoading = true);
-    final user = await _auth.signIn(_emailController.text, _passController.text);
+    final email = _emailController.text.trim();
+    final password = _passController.text.trim();
+    final user = await _auth.signIn(email, password);
     setState(() => _isLoading = false);
 
     if (user != null) {
       Navigator.pushReplacement(
         context, 
-        MaterialPageRoute(builder: (c) => const HomeScreen())
+        MaterialPageRoute(builder: (c) => const MainScreen())
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -43,7 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (mounted) {
           Navigator.pushReplacement(
             context, 
-            MaterialPageRoute(builder: (c) => const HomeScreen())
+            MaterialPageRoute(builder: (c) => const MainScreen())
           );
         }
       }
@@ -99,13 +103,19 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 16),
               TextField(
                 controller: _passController,
-                obscureText: true,
+                obscureText: _obscurePassword,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   labelText: "Mot de passe",
                   labelStyle: const TextStyle(color: Colors.white70),
                   filled: true,
                   fillColor: Colors.white.withOpacity(0.1),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, color: Colors.white70),
+                    onPressed: () {
+                      setState(() => _obscurePassword = !_obscurePassword);
+                    },
+                  ),
                   enabledBorder: OutlineInputBorder(
                     borderSide: const BorderSide(color: Colors.white24),
                     borderRadius: BorderRadius.circular(12),
