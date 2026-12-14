@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../data/models/match_model.dart';
 import 'package:intl/intl.dart';
 import '../team/team_list_screen.dart';
 import '../tactical/tactical_screen.dart';
@@ -80,22 +80,17 @@ class HomeScreen extends StatelessWidget {
             
             const SizedBox(height: 12),
             
-            StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('sessions')
-                  .orderBy('date', descending: true)
-                  .limit(1)
-                  .snapshots(),
+            StreamBuilder<List<MatchModel>>(
+              stream: DatabaseService().getMatchesStream(),
               builder: (context, snapshot) {
-                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                if (!snapshot.hasData || snapshot.data!.isEmpty) {
                   return const SizedBox.shrink();
                 }
-                final sessionDoc = snapshot.data!.docs.first;
-                final session = sessionDoc.data() as Map<String, dynamic>;
+                final match = snapshot.data!.first;
                 return _buildEventCard(
                   context,
-                  title: session['title'] ?? "Tactique sans titre",
-                  subtitle: "Tactique - ${(session['date'] as Timestamp).toDate().toString().substring(0, 10)}",
+                  title: "Contre ${match.opponentName}",
+                  subtitle: "Match - ${DateFormat('dd/MM HH:mm').format(match.date)}",
                   icon: Icons.sports_soccer_rounded,
                   color: AppColors.accent,
                   onTap: () => Navigator.push(

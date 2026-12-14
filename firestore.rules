@@ -1,28 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Règle globale : Authentification requise
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
     }
-    
-    // Règles spécifiques pour les matchs et leurs événements
-    match /matches/{matchId} {
-      allow read, write: if request.auth != null;
-      
-      match /events/{eventId} {
-        allow read, write: if request.auth != null;
-      }
+
+    // One team per coach. Its document ID is the coach's Firebase UID.
+    match /teams/{coachId} {
+      allow get: if isOwner(coachId);
+      allow create, update: if isOwner(coachId)
+        && request.resource.data.coachId == coachId;
+      allow delete: if isOwner(coachId);
     }
-    
-    // Joueurs et sessions d'entraînement
-    match /players/{playerId} {
-      allow read, write: if request.auth != null;
+
+    match /users/{uid}/{collectionName}/{docId} {
+      allow read, write: if isOwner(uid)
+        && collectionName in ['players', 'matches', 'training_sessions', 'player_goals', 'attendance'];
     }
-    
-    match /training_sessions/{sessionId} {
-      allow read, write: if request.auth != null;
+
+    match /users/{uid}/matches/{matchId}/events/{eventId} {
+      allow read, write: if isOwner(uid);
     }
   }
 }
