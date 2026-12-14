@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+.env
+.env.*
+!.env.example
+!.env.*.example
+/android/app/google-services.json
+/lib/firebase_options.dart
+/firebase.json
+GoogleService-Info.plist
